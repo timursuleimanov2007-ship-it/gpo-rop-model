@@ -1,0 +1,19 @@
+section .text
+global printf_loop
+
+printf_loop:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rcx, rsi
+.loop:
+    test    rcx, rcx
+    jz      .end
+    push    rdi
+    call    printf
+    add     rsp, 8
+    dec     rcx
+    jmp     .loop
+.end:
+    leave
+    ret

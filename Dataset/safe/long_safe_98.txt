@@ -1,0 +1,434 @@
+section .text
+global safe_calloc_arm32
+safe_calloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #64
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    mov     r3, #0
+    str     r3, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x64
+safe_malloc_memset_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    xor     esi, esi
+    push    24
+    push    rsi
+    push    rdi
+    call    memset
+    add     rsp, 24
+    mov     rax, [rbp-8]
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct arena {
+    char pool[128];
+    int used;
+};
+
+struct object {
+    char name[32];
+    int value;
+};
+
+void add_to_arena(struct arena *a, char *name, int val) {
+    if (a->used + sizeof(struct object) <= 128) {
+        struct object *obj = (struct object*)(a->pool + a->used);
+        strncpy(obj->name, name, sizeof(obj->name) - 1);
+        obj->name[sizeof(obj->name) - 1] = '\0';
+        obj->value = val;
+        a->used += sizeof(struct object);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct arena *a = (struct arena*)malloc(sizeof(struct arena));
+        if (a) {
+            a->used = 0;
+            add_to_arena(a, argv[1], 100);
+            add_to_arena(a, argv[2], 200);
+            free(a);
+        }
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+
+struct callback {
+    void (*func)(void *);
+    void *arg;
+    struct callback *next;
+};
+
+static struct callback *callbacks = NULL;
+
+void register_callback(void (*func)(void *), void *arg) {
+    struct callback *cb = (struct callback*)malloc(sizeof(struct callback));
+    if (cb) {
+        cb->func = func;
+        cb->arg = arg;
+        cb->next = callbacks;
+        callbacks = cb;
+    }
+}
+
+void unregister_callback(void (*func)(void *)) {
+    struct callback *prev = NULL;
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func == func) {
+            if (prev) prev->next = curr->next;
+            else callbacks = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void execute_callbacks(void) {
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func) {
+            curr->func(curr->arg);
+        }
+        curr = curr->next;
+    }
+}
+
+void sample_handler(void *data) {
+    int *x = (int*)data;
+    if (x) {
+        *x = *x + 1;
+    }
+}
+
+int main(void) {
+    int counter = 0;
+    register_callback(sample_handler, &counter);
+    unregister_callback(sample_handler);
+    execute_callbacks();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .data
+vtable:
+    dq function_a
+    dq function_b
+
+section .text
+global uaf
+
+uaf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    20
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    mov     rax, [rbp-8]
+    mov     qword [rax], vtable
+    mov     rax, [rbp-8]
+    mov     rax, [rax]
+    call    qword [rax]
+    push    qword [rbp-8]
+    call    free
+    add     rsp, 8
+    mov     qword [rbp-8], 0
+    cmp     qword [rbp-8], 0
+    je      .skip
+    mov     rax, [rbp-8]
+    mov     rax, [rax]
+    call    qword [rax]
+.skip:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_strncpy_x86
+safe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    7
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_x64
+safe_calloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    64
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     qword [rbp-8], 0
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[32];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_arm32
+safe_calloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #128
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    mov     r3, #0
+    str     r3, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[48];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct message {
+    char text[64];
+    int type;
+};
+
+struct connection {
+    struct message *msg;
+    int socket_fd;
+};
+
+void handle_message(struct connection *conn, char *content) {
+    if (!conn) return;
+    if (conn->msg) {
+        free(conn->msg);
+        conn->msg = nullptr;
+    }
+    conn->msg = static_cast<struct message*>(malloc(sizeof(struct message)));
+    if (!conn->msg) return;
+    strncpy(conn->msg->text, content, sizeof(conn->msg->text) - 1);
+    conn->msg->text[sizeof(conn->msg->text) - 1] = '\0';
+    conn->msg->type = 1;
+}
+
+void close_connection(struct connection *conn) {
+    if (!conn) return;
+    if (conn->msg) {
+        free(conn->msg);
+        conn->msg = nullptr;
+    }
+    free(conn);
+}
+
+struct connection* create_connection(int fd) {
+    struct connection *conn = static_cast<struct connection*>(malloc(sizeof(struct connection)));
+    if (!conn) return nullptr;
+    conn->msg = nullptr;
+    conn->socket_fd = fd;
+    return conn;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct connection *conn = create_connection(1);
+        if (!conn) return 1;
+        handle_message(conn, argv[1]);
+        close_connection(conn);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[32];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[128];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_arm32
+safe_calloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #16
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    mov     r3, #0
+    str     r3, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_triple
+
+printf_triple:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    adrp    x3, safe_format
+    add     x3, x3, :lo12:safe_format
+    mov     x1, x0
+    mov     x0, x3
+    bl      printf
+    mov     x1, x1
+    mov     x0, x3
+    bl      printf
+    mov     x1, x2
+    mov     x0, x3
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+section .data
+safe_format:
+    .string "%s"
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_arm64
+safe_calloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #16
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    str     xzr, [x29, #-8]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

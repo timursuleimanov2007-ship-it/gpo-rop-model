@@ -1,0 +1,255 @@
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    64
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_triple
+
+printf_triple:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, x0
+    bl      printf
+    mov     x0, x1
+    bl      printf
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_x86
+unsafe_calloc_uaf_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    1
+    push    24
+    call    calloc
+    add     esp, 8
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    test    eax, eax
+    jz      .error
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct chunk {
+    char data[32];
+    struct chunk *next;
+};
+
+void build_chain(char *inputs[], int count) {
+    struct chunk *head = nullptr;
+    struct chunk *prev = nullptr;
+    
+    for (int i = 0; i < count; i++) {
+        struct chunk *c = static_cast<struct chunk*>(malloc(sizeof(struct chunk)));
+        strcpy(c->data, inputs[i]);
+        c->next = nullptr;
+        if (prev) prev->next = c;
+        else head = c;
+        prev = c;
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        build_chain(argv + 1, argc - 1);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    128
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    8
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global partial_init
+
+partial_init:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     dword [ebp-32], 0x41414141
+    mov     dword [ebp-28], 0x42424242
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy
+    add     esp, 12
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rsi
+    mov     rdi, [rbp-8]
+    mov     rsi, rdi
+    push    rcx
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    mov     rax, [rbp-16]
+    mov     rax, [rax+16]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret

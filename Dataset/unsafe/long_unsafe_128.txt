@@ -1,0 +1,340 @@
+section .text
+global printf_triple
+
+printf_triple:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 8
+    push    rdi
+    call    printf
+    add     rsp, 8
+    push    rsi
+    call    printf
+    add     rsp, 8
+    push    rdx
+    call    printf
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_d
+
+printf_d:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    mov     [ebp-16], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    mov     eax, [ebp-16]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    64
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(8);
+    if (!buffer) return 1;
+    free(buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct session {
+    char name[32];
+    void (*cleanup)(struct session *);
+};
+
+void default_cleanup(struct session *s) {
+    free(s);
+}
+
+struct session* create_session(char *name) {
+    struct session *s = static_cast<struct session*>(malloc(sizeof(struct session)));
+    strcpy(s->name, name);
+    s->cleanup = default_cleanup;
+    return s;
+}
+
+void close_session(struct session *s) {
+    if (s && s->cleanup) {
+        s->cleanup(s);
+    }
+}
+
+void process_request(struct session *s, char *data) {
+    char buffer[64];
+    strcpy(buffer, data);
+    if (strcmp(buffer, "close") == 0) {
+        close_session(s);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct session *s = create_session(argv[1]);
+        process_request(s, argv[2]);
+        close_session(s);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    48
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    rdi
+    call    printf
+    add     rsp, 8
+    mov     rax, rsi
+    push    rax
+    push    offset format_num
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+format_num db "%d", 0
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_copy
+
+printf_copy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #64
+    mov     r1, r0
+    sub     r0, r11, #64
+    bl      strcpy
+    sub     r0, r11, #64
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_arm64
+unsafe_double_free_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #8
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x0, [x29, #-8]
+    bl      free
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+void read_input(void) {
+    char buffer[32];
+    gets(buffer);
+}
+
+int main(void) {
+    read_input();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf
+
+printf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    push    rax
+    call    printf
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    48
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_arm64
+unsafe_double_free_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #256
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x0, [x29, #-8]
+    bl      free
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[16];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_triple
+
+printf_triple:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 8
+    push    rdi
+    call    printf
+    add     rsp, 8
+    push    rsi
+    call    printf
+    add     rsp, 8
+    push    rdx
+    call    printf
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm64
+unsafe_calloc_uaf_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #64
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x4, [x29, #-8]
+    cbz     x4, .skip
+    ldr     x0, [x4]
+    blr     x0
+.skip:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

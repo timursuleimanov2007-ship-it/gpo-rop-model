@@ -1,0 +1,335 @@
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 24
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    push    qword [rbp-16]
+    call    free
+    add     rsp, 8
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-24], rax
+    mov     qword [rax], 0x43434343
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    64
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <unistd.h>
+
+struct timer {
+    int id;
+    int interval;
+    void (*callback)(int);
+    struct timer *next;
+};
+
+static struct timer *timers = NULL;
+
+void add_timer(int id, int interval, void (*callback)(int)) {
+    struct timer *t = malloc(sizeof(struct timer));
+    t->id = id;
+    t->interval = interval;
+    t->callback = callback;
+    t->next = timers;
+    timers = t;
+}
+
+void remove_timer(int id) {
+    struct timer *prev = NULL;
+    struct timer *curr = timers;
+    while (curr) {
+        if (curr->id == id) {
+            if (prev) prev->next = curr->next;
+            else timers = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void fire_timers(void) {
+    struct timer *curr = timers;
+    while (curr) {
+        if (curr->callback) {
+            curr->callback(curr->id);
+        }
+        curr = curr->next;
+    }
+}
+
+void timer_handler(int id) {
+    remove_timer(id);
+}
+
+int main(void) {
+    add_timer(1, 1000, timer_handler);
+    fire_timers();
+    fire_timers();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_d_malloc
+
+heap_d_malloc:
+    push    ebp
+    mov     ebp, esp
+    push    16
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_copy
+
+heap_copy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #8
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r11, #-8]
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-12]
+    ldr     r1, [r11, #-8]
+    mov     r0, r0
+    bl      strcpy
+    add     sp, sp, #8
+.error:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <unistd.h>
+
+struct timer {
+    int id;
+    int interval;
+    void (*callback)(int);
+    struct timer *next;
+};
+
+static struct timer *timers = nullptr;
+
+void add_timer(int id, int interval, void (*callback)(int)) {
+    struct timer *t = static_cast<struct timer*>(malloc(sizeof(struct timer)));
+    t->id = id;
+    t->interval = interval;
+    t->callback = callback;
+    t->next = timers;
+    timers = t;
+}
+
+void remove_timer(int id) {
+    struct timer *prev = nullptr;
+    struct timer *curr = timers;
+    while (curr) {
+        if (curr->id == id) {
+            if (prev) prev->next = curr->next;
+            else timers = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void fire_timers(void) {
+    struct timer *curr = timers;
+    while (curr) {
+        if (curr->callback) {
+            curr->callback(curr->id);
+        }
+        curr = curr->next;
+    }
+}
+
+void timer_handler(int id) {
+    remove_timer(id);
+}
+
+int main(void) {
+    add_timer(1, 1000, timer_handler);
+    fire_timers();
+    fire_timers();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdio>
+#include <cstring>
+
+void log_message(char *user_input) {
+    char buffer[256];
+    sprintf(buffer, "[LOG] ");
+    strcat(buffer, user_input);
+    printf(buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        log_message(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_chain
+
+heap_chain:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 12
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-12], eax
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+    mov     eax, [ebp-8]
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-12]
+    push    eax
+    call    free
+    add     esp, 4
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm64
+unsafe_calloc_uaf_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #24
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x4, [x29, #-8]
+    cbz     x4, .skip
+    ldr     x0, [x4]
+    blr     x0
+.skip:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm64
+unsafe_malloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #128
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    ldr     x0, [x29, #-8]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

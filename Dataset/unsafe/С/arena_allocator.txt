@@ -1,0 +1,32 @@
+#include <stdlib.h>
+#include <string.h>
+
+struct arena {
+    char pool[128];
+    int used;
+};
+
+struct object {
+    char name[32];
+    int value;
+};
+
+void add_to_arena(struct arena *a, char *name, int val) {
+    if (a->used + sizeof(struct object) <= 128) {
+        struct object *obj = (struct object*)(a->pool + a->used);
+        strcpy(obj->name, name);
+        obj->value = val;
+        a->used += sizeof(struct object);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct arena *a = malloc(sizeof(struct arena));
+        a->used = 0;
+        add_to_arena(a, argv[1], 100);
+        add_to_arena(a, argv[2], 200);
+        free(a);
+    }
+    return 0;
+}

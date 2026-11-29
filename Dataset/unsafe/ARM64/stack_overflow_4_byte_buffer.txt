@@ -1,0 +1,13 @@
+section .text
+global small_buffer
+
+small_buffer:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #4
+    mov     x1, x0
+    add     x0, x29, #-4
+    bl      strcpy
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

@@ -1,0 +1,13 @@
+section .text
+global printf
+
+printf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    push    rax
+    call    printf
+    add     rsp, 8
+    leave
+    ret

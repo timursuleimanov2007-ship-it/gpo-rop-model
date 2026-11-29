@@ -1,0 +1,277 @@
+section .text
+global safe_strncpy_x86
+safe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    23
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global two_buffers
+
+two_buffers:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    15
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    lea     eax, [ebp-32]
+    push    16
+    push    eax
+    call    strnlen
+    add     esp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+
+struct callback {
+    void (*func)(void *);
+    void *arg;
+    struct callback *next;
+};
+
+static struct callback *callbacks = nullptr;
+
+void register_callback(void (*func)(void *), void *arg) {
+    struct callback *cb = static_cast<struct callback*>(malloc(sizeof(struct callback)));
+    if (cb) {
+        cb->func = func;
+        cb->arg = arg;
+        cb->next = callbacks;
+        callbacks = cb;
+    }
+}
+
+void unregister_callback(void (*func)(void *)) {
+    struct callback *prev = nullptr;
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func == func) {
+            if (prev) prev->next = curr->next;
+            else callbacks = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void execute_callbacks(void) {
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func) {
+            curr->func(curr->arg);
+        }
+        curr = curr->next;
+    }
+}
+
+void sample_handler(void *data) {
+    int *x = static_cast<int*>(data);
+    if (x) {
+        *x = *x + 1;
+    }
+}
+
+int main(void) {
+    int counter = 0;
+    register_callback(sample_handler, &counter);
+    unregister_callback(sample_handler);
+    execute_callbacks();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_arm32
+safe_calloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #8
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    mov     r3, #0
+    str     r3, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_x64
+safe_calloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    128
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     qword [rbp-8], 0
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global two_buffers
+
+two_buffers:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    15
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    lea     eax, [ebp-32]
+    push    16
+    push    eax
+    call    strnlen
+    add     esp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global small_buffer
+
+small_buffer:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #4
+    mov     x2, #3
+    mov     x1, x0
+    add     x0, x29, #-4
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x29, #-1]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct flex {
+    int count;
+    char data[];
+};
+
+void process_items(char *items[], int num) {
+    int total_len = 0;
+    for (int i = 0; i < num; i++) {
+        total_len += strlen(items[i]) + 1;
+    }
+    
+    struct flex *f = static_cast<struct flex*>(malloc(sizeof(struct flex) + total_len));
+    if (!f) return;
+    
+    f->count = num;
+    char *ptr = f->data;
+    
+    for (int i = 0; i < num; i++) {
+        size_t len = strlen(items[i]);
+        memcpy(ptr, items[i], len + 1);
+        ptr += len + 1;
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        process_items(argv + 1, argc - 1);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x64
+safe_malloc_memset_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    256
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    xor     esi, esi
+    push    256
+    push    rsi
+    push    rdi
+    call    memset
+    add     rsp, 24
+    mov     rax, [rbp-8]
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global strcpy
+
+strcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    15
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret

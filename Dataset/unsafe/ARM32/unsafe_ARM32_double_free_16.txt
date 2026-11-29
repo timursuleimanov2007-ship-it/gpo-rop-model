@@ -1,0 +1,19 @@
+section .text
+global unsafe_double_free_arm32
+unsafe_double_free_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #16
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    ldr     r0, [r7, #-4]
+    bl      free
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}

@@ -1,0 +1,59 @@
+#include <stdlib.h>
+#include <string.h>
+
+struct cache_entry {
+    int id;
+    char data[128];
+    struct cache_entry *next;
+};
+
+static struct cache_entry *cache_head = NULL;
+
+void add_to_cache(struct cache_entry *entry) {
+    entry->next = cache_head;
+    cache_head = entry;
+}
+
+void remove_from_cache(int id) {
+    struct cache_entry *prev = NULL;
+    struct cache_entry *curr = cache_head;
+    while (curr) {
+        if (curr->id == id) {
+            if (prev) prev->next = curr->next;
+            else cache_head = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+struct cache_entry* get_from_cache(int id) {
+    struct cache_entry *curr = cache_head;
+    while (curr) {
+        if (curr->id == id) return curr;
+        curr = curr->next;
+    }
+    return NULL;
+}
+
+void process_cache(int id, char *input) {
+    struct cache_entry *e = get_from_cache(id);
+    if (e) {
+        strcpy(e->data, input);
+        remove_from_cache(id);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct cache_entry *e1 = malloc(sizeof(struct cache_entry));
+        e1->id = 1;
+        add_to_cache(e1);
+        process_cache(1, argv[1]);
+        struct cache_entry *e2 = get_from_cache(1);
+        if (e2) strcpy(e2->data, argv[2]);
+    }
+    return 0;
+}

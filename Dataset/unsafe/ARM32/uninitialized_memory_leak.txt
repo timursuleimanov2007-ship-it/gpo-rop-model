@@ -1,0 +1,13 @@
+section .text
+global uninitialized
+
+uninitialized:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    mov     r0, r0
+    sub     r1, r11, #32
+    mov     r2, #32
+    bl      memcpy
+    sub     sp, r11, #4
+    pop     {r11, pc}

@@ -1,0 +1,22 @@
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    rdi
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    mov     rax, rsi
+    push    rax
+    push    format_num
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+safe_format db "%s", 0
+format_num db "%d", 0

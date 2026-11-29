@@ -1,0 +1,236 @@
+#include <cstdlib>
+#include <cstring>
+
+struct arena {
+    char pool[128];
+    int used;
+};
+
+struct object {
+    char name[32];
+    int value;
+};
+
+void add_to_arena(struct arena *a, char *name, int val) {
+    if (a->used + sizeof(struct object) <= 128) {
+        struct object *obj = reinterpret_cast<struct object*>(a->pool + a->used);
+        strncpy(obj->name, name, sizeof(obj->name) - 1);
+        obj->name[sizeof(obj->name) - 1] = '\0';
+        obj->value = val;
+        a->used += sizeof(struct object);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct arena *a = static_cast<struct arena*>(malloc(sizeof(struct arena)));
+        if (a) {
+            a->used = 0;
+            add_to_arena(a, argv[1], 100);
+            add_to_arena(a, argv[2], 200);
+            free(a);
+        }
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_arm64
+safe_calloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #8
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    str     xzr, [x29, #-8]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(256, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 256, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(16, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 16, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_arm64
+safe_malloc_memset_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #48
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    mov     x1, #0
+    mov     x2, #48
+    bl      memset
+    ldr     x0, [x29, #-8]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_strncpy_x64
+safe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    15
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x86
+safe_malloc_memset_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    256
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    256
+    push    0
+    push    eax
+    call    memset
+    add     esp, 12
+    mov     eax, [ebp-4]
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x64
+safe_malloc_memset_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    48
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    xor     esi, esi
+    push    48
+    push    rsi
+    push    rdi
+    call    memset
+    add     rsp, 24
+    mov     rax, [rbp-8]
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     edi, [ebp-32]
+    push    32
+    push    0
+    push    edi
+    call    memset
+    add     esp, 12
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy
+    add     esp, 12
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x86
+safe_malloc_memset_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    64
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    64
+    push    0
+    push    eax
+    call    memset
+    add     esp, 12
+    mov     eax, [ebp-4]
+    leave
+    ret
+.error:
+    leave
+    ret

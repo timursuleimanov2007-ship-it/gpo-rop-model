@@ -1,0 +1,18 @@
+section .text
+global uninitialized_write
+
+uninitialized_write:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #64
+    mov     r3, #0
+    mov     r2, #64
+    mov     r1, r3
+    sub     r0, r11, #64
+    bl      memset
+    sub     r0, r11, #64
+    mov     r1, #64
+    mov     r2, #1
+    bl      write
+    sub     sp, r11, #4
+    pop     {r11, pc}

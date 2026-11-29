@@ -1,0 +1,59 @@
+#include <stdlib.h>
+
+struct callback {
+    void (*func)(void *);
+    void *arg;
+    struct callback *next;
+};
+
+static struct callback *callbacks = NULL;
+
+void register_callback(void (*func)(void *), void *arg) {
+    struct callback *cb = (struct callback*)malloc(sizeof(struct callback));
+    if (cb) {
+        cb->func = func;
+        cb->arg = arg;
+        cb->next = callbacks;
+        callbacks = cb;
+    }
+}
+
+void unregister_callback(void (*func)(void *)) {
+    struct callback *prev = NULL;
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func == func) {
+            if (prev) prev->next = curr->next;
+            else callbacks = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void execute_callbacks(void) {
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func) {
+            curr->func(curr->arg);
+        }
+        curr = curr->next;
+    }
+}
+
+void sample_handler(void *data) {
+    int *x = (int*)data;
+    if (x) {
+        *x = *x + 1;
+    }
+}
+
+int main(void) {
+    int counter = 0;
+    register_callback(sample_handler, &counter);
+    unregister_callback(sample_handler);
+    execute_callbacks();
+    return 0;
+}

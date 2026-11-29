@@ -1,0 +1,16 @@
+section .text
+global uninitialized
+
+uninitialized:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    mov     rdi, rdi
+    lea     rsi, [rbp-32]
+    push    32
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    leave
+    ret

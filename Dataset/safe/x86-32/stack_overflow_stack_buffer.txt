@@ -1,0 +1,16 @@
+section .text
+global sprintf
+
+sprintf:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    15
+    push    edi
+    call    snprintf
+    add     esp, 12
+    leave
+    ret

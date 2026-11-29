@@ -1,0 +1,13 @@
+#include <string.h>
+
+void copy_data(char *src, int size) {
+    char dest[32];
+    memcpy(dest, src, size);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        copy_data(argv[1], atoi(argv[2]));
+    }
+    return 0;
+}

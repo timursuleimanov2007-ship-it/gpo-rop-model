@@ -1,0 +1,300 @@
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    256
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    24
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdarg.h>
+
+void custom_log(char *fmt, ...) {
+    char buffer[512];
+    va_list args;
+    va_start(args, fmt);
+    vsprintf(buffer, fmt, args);
+    va_end(args);
+    printf(buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        custom_log(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+
+struct callback {
+    void (*func)(void *);
+    void *arg;
+    struct callback *next;
+};
+
+static struct callback *callbacks = NULL;
+
+void register_callback(void (*func)(void *), void *arg) {
+    struct callback *cb = malloc(sizeof(struct callback));
+    cb->func = func;
+    cb->arg = arg;
+    cb->next = callbacks;
+    callbacks = cb;
+}
+
+void unregister_callback(void (*func)(void *)) {
+    struct callback *prev = NULL;
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func == func) {
+            if (prev) prev->next = curr->next;
+            else callbacks = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void execute_callbacks(void) {
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func) curr->func(curr->arg);
+        curr = curr->next;
+    }
+}
+
+void sample_handler(void *data) {
+    int *x = (int*)data;
+    *x = *x + 1;
+}
+
+int main(void) {
+    int counter = 0;
+    register_callback(sample_handler, &counter);
+    unregister_callback(sample_handler);
+    execute_callbacks();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(16);
+    if (!buffer) return 1;
+    printf(buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct message {
+    char text[64];
+    int type;
+};
+
+struct connection {
+    struct message *msg;
+    int socket_fd;
+};
+
+void handle_message(struct connection *conn, char *content) {
+    if (conn->msg) {
+        free(conn->msg);
+    }
+    conn->msg = malloc(sizeof(struct message));
+    strcpy(conn->msg->text, content);
+    conn->msg->type = 1;
+}
+
+void close_connection(struct connection *conn) {
+    if (conn->msg) {
+        free(conn->msg);
+        conn->msg = NULL;
+    }
+    free(conn);
+}
+
+struct connection* create_connection(int fd) {
+    struct connection *conn = malloc(sizeof(struct connection));
+    conn->msg = NULL;
+    conn->socket_fd = fd;
+    return conn;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct connection *conn = create_connection(1);
+        handle_message(conn, argv[1]);
+        close_connection(conn);
+        handle_message(conn, argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global sprintf
+
+sprintf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    rdi
+    call    sprintf
+    add     rsp, 16
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct session {
+    char name[32];
+    void (*cleanup)(struct session *);
+};
+
+void default_cleanup(struct session *s) {
+    free(s);
+}
+
+struct session* create_session(char *name) {
+    struct session *s = static_cast<struct session*>(malloc(sizeof(struct session)));
+    strcpy(s->name, name);
+    s->cleanup = default_cleanup;
+    return s;
+}
+
+void close_session(struct session *s) {
+    if (s && s->cleanup) {
+        s->cleanup(s);
+    }
+}
+
+void process_request(struct session *s, char *data) {
+    char buffer[64];
+    strcpy(buffer, data);
+    if (strcmp(buffer, "close") == 0) {
+        close_session(s);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct session *s = create_session(argv[1]);
+        process_request(s, argv[2]);
+        close_session(s);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .data
+vtable:
+    .word function_a
+    .word function_b
+
+section .text
+global uaf
+
+uaf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, #20
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    ldr     r4, [r11, #-8]
+    ldr     r0, =vtable
+    str     r0, [r4]
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    ldr     r0, [r11, #-8]
+    bl      free
+    add     sp, sp, #8
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    sub     sp, r11, #4
+    pop     {r11, pc}

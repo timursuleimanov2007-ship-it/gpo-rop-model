@@ -1,0 +1,279 @@
+section .text
+global safe_calloc_arm64
+safe_calloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #8
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    str     xzr, [x29, #-8]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[64];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-16]
+    ldr     x0, [x29, #-8]
+    cmp     x2, #24
+    csel    x2, x2, x2, le
+    mov     x2, #24
+    bl      memcpy
+    ldr     x0, [x29, #-16]
+    ldr     x0, [x0, #16]
+    cmp     x0, #0
+    beq     .skip
+    blr     x0
+.skip:
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstring>
+#include <cstdlib>
+
+void copy_data(char *src, int size) {
+    char dest[32];
+    size_t copy_size = static_cast<size_t>(size);
+    if (copy_size > sizeof(dest) - 1) {
+        copy_size = sizeof(dest) - 1;
+    }
+    memcpy(dest, src, copy_size);
+    dest[copy_size] = '\0';
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        copy_data(argv[1], atoi(argv[2]));
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct cache_entry {
+    int id;
+    char data[128];
+    struct cache_entry *next;
+};
+
+static struct cache_entry *cache_head = nullptr;
+
+void add_to_cache(struct cache_entry *entry) {
+    if (!entry) return;
+    entry->next = cache_head;
+    cache_head = entry;
+}
+
+void remove_from_cache(int id) {
+    struct cache_entry *prev = nullptr;
+    struct cache_entry *curr = cache_head;
+    while (curr) {
+        if (curr->id == id) {
+            if (prev) prev->next = curr->next;
+            else cache_head = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+struct cache_entry* get_from_cache(int id) {
+    struct cache_entry *curr = cache_head;
+    while (curr) {
+        if (curr->id == id) return curr;
+        curr = curr->next;
+    }
+    return nullptr;
+}
+
+void process_cache(int id, char *input) {
+    struct cache_entry *e = get_from_cache(id);
+    if (e) {
+        strncpy(e->data, input, sizeof(e->data) - 1);
+        e->data[sizeof(e->data) - 1] = '\0';
+        remove_from_cache(id);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct cache_entry *e1 = static_cast<struct cache_entry*>(malloc(sizeof(struct cache_entry)));
+        if (!e1) return 1;
+        e1->id = 1;
+        add_to_cache(e1);
+        process_cache(1, argv[1]);
+        struct cache_entry *e2 = get_from_cache(1);
+        if (e2) {
+            strncpy(e2->data, argv[2], sizeof(e2->data) - 1);
+            e2->data[sizeof(e2->data) - 1] = '\0';
+        }
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(8);
+    if (!buffer) return 1;
+    memset(buffer, 0, 8);
+    snprintf(buffer, 8, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rsi
+    mov     rdi, [rbp-8]
+    mov     rsi, rdi
+    cmp     rcx, 24
+    jle     .check_size
+    mov     rcx, 24
+.check_size:
+    push    rcx
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    mov     rax, [rbp-16]
+    mov     rax, [rax+16]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(32);
+    if (!buffer) return 1;
+    memset(buffer, 0, 32);
+    snprintf(buffer, 32, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_arm32
+safe_malloc_memset_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #256
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    mov     r1, #0
+    mov     r2, #256
+    bl      memset
+    ldr     r0, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_copy
+
+printf_copy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #64
+    mov     x2, #63
+    mov     x1, x0
+    add     x0, x29, #-64
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x29, #-1]
+    adrp    x2, safe_format
+    add     x2, x2, :lo12:safe_format
+    add     x1, x29, #-64
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+section .data
+safe_format:
+    .string "%s"

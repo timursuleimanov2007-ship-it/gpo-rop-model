@@ -1,0 +1,33 @@
+section .data
+vtable:
+    dd function_a
+    dd function_b
+
+section .text
+global uaf
+
+uaf:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 8
+    push    20
+    call    malloc
+    add     esp, 4
+    mov     [ebp-4], eax
+    mov     eax, [ebp-4]
+    mov     dword [eax], vtable
+    mov     eax, [ebp-4]
+    mov     eax, [eax]
+    call    dword [eax]
+    push    dword [ebp-4]
+    call    free
+    add     esp, 4
+    mov     dword [ebp-4], 0
+    cmp     dword [ebp-4], 0
+    je      .skip
+    mov     eax, [ebp-4]
+    mov     eax, [eax]
+    call    dword [eax]
+.skip:
+    leave
+    ret

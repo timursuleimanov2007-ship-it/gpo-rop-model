@@ -1,0 +1,15 @@
+section .text
+global strcpy
+
+strcpy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r2, #15
+    mov     r1, r0
+    sub     r0, r11, #16
+    bl      strncpy
+    mov     r3, #0
+    strb    r3, [r11, #-1]
+    sub     sp, r11, #4
+    pop     {r11, pc}

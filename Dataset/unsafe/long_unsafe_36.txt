@@ -1,0 +1,278 @@
+section .text
+global printf_triple
+
+printf_triple:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 8
+    push    rdi
+    call    printf
+    add     rsp, 8
+    push    rsi
+    call    printf
+    add     rsp, 8
+    push    rdx
+    call    printf
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct flex {
+    int count;
+    char data[];
+};
+
+void process_items(char *items[], int num) {
+    int total_len = 0;
+    for (int i = 0; i < num; i++) {
+        total_len += strlen(items[i]) + 1;
+    }
+    
+    struct flex *f = malloc(sizeof(struct flex) + total_len);
+    f->count = num;
+    char *ptr = f->data;
+    
+    for (int i = 0; i < num; i++) {
+        strcpy(ptr, items[i]);
+        ptr += strlen(items[i]) + 1;
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        process_items(argv + 1, argc - 1);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rsi
+    mov     rdi, [rbp-8]
+    mov     rsi, rdi
+    push    rcx
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    mov     rax, [rbp-16]
+    mov     rax, [rax+16]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    48
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    256
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct session {
+    char name[32];
+    void (*cleanup)(struct session *);
+};
+
+void default_cleanup(struct session *s) {
+    free(s);
+}
+
+struct session* create_session(char *name) {
+    struct session *s = malloc(sizeof(struct session));
+    strcpy(s->name, name);
+    s->cleanup = default_cleanup;
+    return s;
+}
+
+void close_session(struct session *s) {
+    if (s && s->cleanup) {
+        s->cleanup(s);
+    }
+}
+
+void process_request(struct session *s, char *data) {
+    char buffer[64];
+    strcpy(buffer, data);
+    if (strcmp(buffer, "close") == 0) {
+        close_session(s);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct session *s = create_session(argv[1]);
+        process_request(s, argv[2]);
+        close_session(s);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_loop
+
+printf_loop:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r3, r1
+.loop:
+    cmp     r3, #0
+    beq     .end
+    mov     r0, r0
+    bl      printf
+    sub     r3, r3, #1
+    b       .loop
+.end:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct arena {
+    char pool[128];
+    int used;
+};
+
+struct object {
+    char name[32];
+    int value;
+};
+
+void add_to_arena(struct arena *a, char *name, int val) {
+    if (a->used + sizeof(struct object) <= 128) {
+        struct object *obj = (struct object*)(a->pool + a->used);
+        strcpy(obj->name, name);
+        obj->value = val;
+        a->used += sizeof(struct object);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct arena *a = malloc(sizeof(struct arena));
+        a->used = 0;
+        add_to_arena(a, argv[1], 100);
+        add_to_arena(a, argv[2], 200);
+        free(a);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm32
+unsafe_calloc_uaf_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #24
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    ldr     r4, [r7, #-4]
+    cmp     r4, #0
+    beq     .skip
+    ldr     r0, [r4]
+    blx     r0
+.skip:
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret

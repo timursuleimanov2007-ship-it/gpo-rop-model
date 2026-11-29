@@ -1,0 +1,15 @@
+section .text
+global safe_strncpy_x86
+safe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    31
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret

@@ -1,0 +1,19 @@
+section .text
+global two_buffers
+
+two_buffers:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    lea     rax, [rbp-32]
+    push    rax
+    call    strlen
+    add     rsp, 8
+    leave
+    ret

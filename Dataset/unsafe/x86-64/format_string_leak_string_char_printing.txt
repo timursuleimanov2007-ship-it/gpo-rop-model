@@ -1,0 +1,20 @@
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    rdi
+    call    printf
+    add     rsp, 8
+    mov     rax, rsi
+    push    rax
+    push    offset format_num
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+format_num db "%d", 0

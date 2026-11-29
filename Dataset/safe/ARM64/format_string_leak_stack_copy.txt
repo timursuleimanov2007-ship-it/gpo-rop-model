@@ -1,0 +1,25 @@
+section .text
+global printf_copy
+
+printf_copy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #64
+    mov     x2, #63
+    mov     x1, x0
+    add     x0, x29, #-64
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x29, #-1]
+    adrp    x2, safe_format
+    add     x2, x2, :lo12:safe_format
+    add     x1, x29, #-64
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+section .data
+safe_format:
+    .string "%s"

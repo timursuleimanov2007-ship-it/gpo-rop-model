@@ -1,0 +1,17 @@
+section .text
+global small_buffer
+
+small_buffer:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 4
+    mov     rax, rdi
+    lea     rdi, [rbp-4]
+    push    rax
+    push    3
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret

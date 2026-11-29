@@ -1,0 +1,16 @@
+section .text
+global printf
+
+printf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    rdi
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+safe_format db "%s", 0

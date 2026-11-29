@@ -1,0 +1,219 @@
+section .text
+global printf_copy
+
+printf_copy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #64
+    mov     r1, r0
+    sub     r0, r11, #64
+    mov     r2, #63
+    bl      strncpy
+    mov     r3, #0
+    strb    r3, [r11, #-1]
+    sub     r1, r11, #64
+    ldr     r0, safe_format_addr
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+safe_format_addr:
+    .word   safe_format
+
+section .data
+safe_format:
+    .asciz "%s"
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_strncpy_x86
+safe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    31
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_arm32
+safe_malloc_memset_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #256
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    mov     r1, #0
+    mov     r2, #256
+    bl      memset
+    ldr     r0, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_x64
+safe_calloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    32
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     qword [rbp-8], 0
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, #24
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    mov     r0, #24
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-12]
+    ldr     r0, [r11, #-8]
+    cmp     r2, #24
+    movgt   r2, #24
+    bl      memcpy
+    add     sp, sp, #16
+    ldr     r0, [r11, #-12]
+    ldr     r0, [r0, #16]
+    cmp     r0, #0
+    beq     .skip
+    blx     r0
+.skip:
+.error:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(48);
+    if (!buffer) return 1;
+    strncpy(buffer, "Hello", 48 - 1);
+    buffer[48 - 1] = '\0';
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_strncpy_x64
+safe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    127
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_arm32
+safe_malloc_memset_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #64
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    mov     r1, #0
+    mov     r2, #64
+    bl      memset
+    ldr     r0, [r7, #-4]
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global strcpy
+
+strcpy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x2, #15
+    mov     x1, x0
+    add     x0, x29, #-16
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x29, #-1]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_strncpy_x64
+safe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    63
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret

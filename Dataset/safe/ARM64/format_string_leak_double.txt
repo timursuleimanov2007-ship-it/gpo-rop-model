@@ -1,0 +1,23 @@
+section .text
+global printf_d
+
+printf_d:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    str     x0, [x29, #-16]
+    adrp    x2, safe_format
+    add     x2, x2, :lo12:safe_format
+    mov     x1, x0
+    mov     x0, x2
+    bl      printf
+    ldr     x1, [x29, #-16]
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+section .data
+safe_format:
+    .string "%s"

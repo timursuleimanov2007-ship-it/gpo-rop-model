@@ -1,0 +1,23 @@
+section .text
+global printf_d
+
+printf_d:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    str     r0, [r11, #-16]
+    mov     r1, r0
+    ldr     r0, safe_format_addr
+    bl      printf
+    ldr     r1, [r11, #-16]
+    ldr     r0, safe_format_addr
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+safe_format_addr:
+    .word   safe_format
+
+section .data
+safe_format:
+    .asciz "%s"

@@ -1,0 +1,10 @@
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[48];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}

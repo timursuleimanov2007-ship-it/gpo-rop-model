@@ -1,0 +1,18 @@
+section .text
+global partial_init
+
+partial_init:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    mov     dword [rbp-32], 0x41414141
+    mov     dword [rbp-28], 0x42424242
+    mov     rdi, rdi
+    lea     rsi, [rbp-32]
+    push    32
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    leave
+    ret

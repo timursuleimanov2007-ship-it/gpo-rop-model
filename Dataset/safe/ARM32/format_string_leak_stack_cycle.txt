@@ -1,0 +1,27 @@
+section .text
+global printf_loop
+
+printf_loop:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r3, r1
+    ldr     r2, safe_format_addr
+.loop:
+    cmp     r3, #0
+    beq     .end
+    mov     r1, r0
+    mov     r0, r2
+    bl      printf
+    sub     r3, r3, #1
+    b       .loop
+.end:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+safe_format_addr:
+    .word   safe_format
+
+section .data
+safe_format:
+    .asciz "%s"

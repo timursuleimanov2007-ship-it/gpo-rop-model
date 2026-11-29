@@ -1,0 +1,25 @@
+section .text
+global printf_mixed
+
+printf_mixed:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    adrp    x1, safe_format
+    add     x1, x1, :lo12:safe_format
+    mov     x2, x0
+    mov     x0, x1
+    bl      printf
+    mov     x1, x0
+    adrp    x0, format_num
+    add     x0, x0, :lo12:format_num
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+section .data
+safe_format:
+    .string "%s"
+format_num:
+    .string "%d"

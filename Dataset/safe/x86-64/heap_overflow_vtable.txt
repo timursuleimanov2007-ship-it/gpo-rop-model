@@ -1,0 +1,36 @@
+section .text
+global heap_vtable
+
+heap_vtable:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    32
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     qword [rax], 0x41414141
+    push    32
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     qword [rax], 0x42424242
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    31
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rdi+31], 0
+    mov     rax, [rbp-16]
+    mov     rax, [rax]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret

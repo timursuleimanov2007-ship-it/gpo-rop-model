@@ -1,0 +1,22 @@
+section .text
+global two_buffers
+
+two_buffers:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    15
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    lea     eax, [ebp-32]
+    push    16
+    push    eax
+    call    strnlen
+    add     esp, 8
+    leave
+    ret

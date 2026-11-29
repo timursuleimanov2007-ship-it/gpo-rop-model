@@ -1,0 +1,464 @@
+section .text
+global unsafe_calloc_uaf_x64
+unsafe_calloc_uaf_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    32
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    test    rax, rax
+    jz      .error
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    mov     rdi, rdi
+    lea     rsi, [rbp-32]
+    push    32
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_arm64
+unsafe_double_free_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #128
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x0, [x29, #-8]
+    bl      free
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_d
+
+printf_d:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    str     x0, [x29, #-16]
+    bl      printf
+    ldr     x0, [x29, #-16]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_d
+
+printf_d:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    str     x0, [x29, #-16]
+    bl      printf
+    ldr     x0, [x29, #-16]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global partial_init
+
+partial_init:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     dword [ebp-32], 0x41414141
+    mov     dword [ebp-28], 0x42424242
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy
+    add     esp, 12
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_arm64
+unsafe_double_free_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #32
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x0, [x29, #-8]
+    bl      free
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized_write
+
+uninitialized_write:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #64
+    add     x0, x29, #-64
+    mov     x1, #64
+    mov     x2, #1
+    bl      write
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm64
+unsafe_malloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #128
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    ldr     x0, [x29, #-8]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm64
+unsafe_malloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #256
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    ldr     x0, [x29, #-8]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    32
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    rdi
+    call    printf
+    add     rsp, 8
+    mov     rax, rsi
+    push    rax
+    push    offset format_num
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+format_num db "%d", 0
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy 
+    add     esp, 12
+    
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_triple
+
+printf_triple:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 8
+    push    rdi
+    call    printf
+    add     rsp, 8
+    push    rsi
+    call    printf
+    add     rsp, 8
+    push    rdx
+    call    printf
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    16
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm64
+unsafe_malloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #16
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    ldr     x0, [x29, #-8]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_vtable
+
+heap_vtable:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 8
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    mov     dword [eax], 0x41414141
+    push    32
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    mov     dword [eax], 0x42424242
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+    mov     eax, [ebp-8]
+    mov     eax, [eax]
+    call    eax
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #48
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[32];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[128];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_copy
+
+printf_copy:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 64
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-64]
+    push    eax
+    push    edi
+    call    strcpy
+    add     esp, 8
+    lea     eax, [ebp-64]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy 
+    add     esp, 12
+    
+    leave
+    ret

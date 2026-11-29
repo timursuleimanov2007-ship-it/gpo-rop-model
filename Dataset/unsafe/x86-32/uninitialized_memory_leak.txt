@@ -1,0 +1,18 @@
+section .text
+global uninitialized
+
+uninitialized:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    
+    mov     edi, [ebp+8]
+    lea     esi, [ebp-32]
+    push    32
+    push    esi
+    push    edi
+    call    memcpy 
+    add     esp, 12
+    
+    leave
+    ret

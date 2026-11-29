@@ -1,0 +1,46 @@
+#include <cstdlib>
+#include <cstring>
+
+struct session {
+    char name[32];
+    void (*cleanup)(struct session *);
+};
+
+void default_cleanup(struct session *s) {
+    if (s) free(s);
+}
+
+struct session* create_session(char *name) {
+    struct session *s = static_cast<struct session*>(malloc(sizeof(struct session)));
+    if (!s) return nullptr;
+    strncpy(s->name, name, sizeof(s->name) - 1);
+    s->name[sizeof(s->name) - 1] = '\0';
+    s->cleanup = default_cleanup;
+    return s;
+}
+
+void close_session(struct session *s) {
+    if (s && s->cleanup) {
+        s->cleanup(s);
+    }
+}
+
+void process_request(struct session *s, char *data) {
+    if (!s) return;
+    char buffer[64];
+    strncpy(buffer, data, sizeof(buffer) - 1);
+    buffer[sizeof(buffer) - 1] = '\0';
+    if (strcmp(buffer, "close") == 0) {
+        close_session(s);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct session *s = create_session(argv[1]);
+        if (!s) return 1;
+        process_request(s, argv[2]);
+        close_session(s);
+    }
+    return 0;
+}

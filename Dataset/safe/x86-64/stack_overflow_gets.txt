@@ -1,0 +1,15 @@
+section .text
+global gets
+
+gets:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rax, [rbp-32]
+    push    rdi
+    push    31
+    push    rax
+    call    fgets
+    add     rsp, 24
+    leave
+    ret

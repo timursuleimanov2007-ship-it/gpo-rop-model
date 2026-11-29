@@ -1,0 +1,42 @@
+#include <stdlib.h>
+#include <string.h>
+
+struct packet {
+    unsigned int length;
+    char *data;
+    struct packet *next;
+};
+
+void parse_packet_stream(struct packet *head) {
+    struct packet *current = head;
+    while (current) {
+        if (current->length > 0 && current->data) {
+            char temp[32];
+            memcpy(temp, current->data, current->length < 32 ? current->length : 32);
+            temp[31] = '\0';
+        }
+        if (strcmp(temp, "FREE") == 0) {
+            free(current->data);
+            current->data = NULL;
+        }
+        current = current->next;
+    }
+}
+
+void process_packet(struct packet *pkt, char *new_data) {
+    if (pkt->data) {
+        strcpy(pkt->data, new_data);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct packet pkt1 = {16, malloc(16), NULL};
+        struct packet pkt2 = {16, malloc(16), NULL};
+        pkt1.next = &pkt2;
+        strcpy(pkt1.data, argv[1]);
+        parse_packet_stream(&pkt1);
+        process_packet(&pkt2, argv[2]);
+    }
+    return 0;
+}

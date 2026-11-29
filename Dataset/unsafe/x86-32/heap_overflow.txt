@@ -1,0 +1,30 @@
+section .text
+global heap_copy
+
+heap_copy:
+    push    ebp
+    mov     ebp, esp
+    
+    push    16
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax     ; ptr1
+    
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax     ; ptr2
+    
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy 
+    add     esp, 8
+    
+    
+.error:
+    leave
+    ret

@@ -1,0 +1,37 @@
+section .data
+vtable:
+    .word function_a
+    .word function_b
+
+section .text
+global uaf
+
+uaf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, #20
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    ldr     r4, [r11, #-8]
+    ldr     r0, =vtable
+    str     r0, [r4]
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    ldr     r0, [r11, #-8]
+    bl      free
+    mov     r3, #0
+    str     r3, [r11, #-8]
+    add     sp, sp, #8
+    ldr     r4, [r11, #-8]
+    cmp     r4, #0
+    beq     .skip
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+.skip:
+    sub     sp, r11, #4
+    pop     {r11, pc}

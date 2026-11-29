@@ -1,0 +1,19 @@
+section .text
+global printf_copy
+
+printf_copy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 64
+    mov     rax, rdi
+    lea     rdi, [rbp-64]
+    push    rax
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    lea     rax, [rbp-64]
+    push    rax
+    call    printf
+    add     rsp, 8
+    leave
+    ret

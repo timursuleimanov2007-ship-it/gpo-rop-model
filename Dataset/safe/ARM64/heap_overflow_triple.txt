@@ -1,0 +1,34 @@
+section .text
+global heap_chain
+
+heap_chain:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-16]
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-24]
+    ldr     x1, [x29, #-8]
+    mov     x0, x0
+    mov     x2, #15
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x0, x2]
+    ldr     x0, [x29, #-16]
+    bl      free
+    mov     x3, #0
+    str     x3, [x29, #-16]
+    ldr     x0, [x29, #-24]
+    bl      free
+    mov     x3, #0
+    str     x3, [x29, #-24]
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

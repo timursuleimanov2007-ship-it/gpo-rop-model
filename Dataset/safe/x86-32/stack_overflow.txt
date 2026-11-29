@@ -1,0 +1,17 @@
+section .text
+global strcpy
+
+strcpy:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    15
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret

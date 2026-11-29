@@ -1,0 +1,278 @@
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rsi
+    mov     rdi, [rbp-8]
+    mov     rsi, rdi
+    push    rcx
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    mov     rax, [rbp-16]
+    mov     rax, [rax+16]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm64
+unsafe_calloc_uaf_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #48
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x4, [x29, #-8]
+    cbz     x4, .skip
+    ldr     x0, [x4]
+    blr     x0
+.skip:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_copy
+
+printf_copy:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 64
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-64]
+    push    eax
+    push    edi
+    call    strcpy
+    add     esp, 8
+    lea     eax, [ebp-64]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct message {
+    char author[16];
+    char content[32];
+    int id;
+};
+
+void add_message(char *author, char *content) {
+    struct message *msg = static_cast<struct message*>(malloc(sizeof(struct message)));
+    strcpy(msg->author, author);
+    strcpy(msg->content, content);
+    msg->id = rand();
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        add_message(argv[1], argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct packet {
+    unsigned int length;
+    char *data;
+    struct packet *next;
+};
+
+void parse_packet_stream(struct packet *head) {
+    struct packet *current = head;
+    while (current) {
+        if (current->length > 0 && current->data) {
+            char temp[32];
+            memcpy(temp, current->data, current->length < 32 ? current->length : 32);
+            temp[31] = '\0';
+        }
+        if (strcmp(temp, "FREE") == 0) {
+            free(current->data);
+            current->data = nullptr;
+        }
+        current = current->next;
+    }
+}
+
+void process_packet(struct packet *pkt, char *new_data) {
+    if (pkt->data) {
+        strcpy(pkt->data, new_data);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct packet pkt1 = {16, static_cast<char*>(malloc(16)), nullptr};
+        struct packet pkt2 = {16, static_cast<char*>(malloc(16)), nullptr};
+        pkt1.next = &pkt2;
+        strcpy(pkt1.data, argv[1]);
+        parse_packet_stream(&pkt1);
+        process_packet(&pkt2, argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_loop
+
+printf_loop:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r3, r1
+.loop:
+    cmp     r3, #0
+    beq     .end
+    mov     r0, r0
+    bl      printf
+    sub     r3, r3, #1
+    b       .loop
+.end:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_copy
+
+heap_copy:
+    push    rbp
+    mov     rbp, rsp
+    push    16
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global partial_init
+
+partial_init:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    mov     r3, #0x41414141
+    str     r3, [r11, #-32]
+    mov     r3, #0x42424242
+    str     r3, [r11, #-28]
+    mov     r0, r0
+    sub     r1, r11, #32
+    mov     r2, #32
+    bl      memcpy
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    16
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct chunk {
+    char data[32];
+    struct chunk *next;
+};
+
+void build_chain(char *inputs[], int count) {
+    struct chunk *head = nullptr;
+    struct chunk *prev = nullptr;
+    
+    for (int i = 0; i < count; i++) {
+        struct chunk *c = static_cast<struct chunk*>(malloc(sizeof(struct chunk)));
+        strcpy(c->data, inputs[i]);
+        c->next = nullptr;
+        if (prev) prev->next = c;
+        else head = c;
+        prev = c;
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        build_chain(argv + 1, argc - 1);
+    }
+    return 0;
+}

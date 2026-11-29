@@ -1,0 +1,33 @@
+section .data
+vtable:
+    dq function_a
+    dq function_b
+
+section .text
+global uaf
+
+uaf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    20
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    mov     rax, [rbp-8]
+    mov     qword [rax], vtable
+    mov     rax, [rbp-8]
+    mov     rax, [rax]
+    call    qword [rax]
+    push    qword [rbp-8]
+    call    free
+    add     rsp, 8
+    mov     qword [rbp-8], 0
+    cmp     qword [rbp-8], 0
+    je      .skip
+    mov     rax, [rbp-8]
+    mov     rax, [rax]
+    call    qword [rax]
+.skip:
+    leave
+    ret

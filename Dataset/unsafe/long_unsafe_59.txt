@@ -1,0 +1,1788 @@
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 24
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    push    qword [rbp-16]
+    call    free
+    add     rsp, 8
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-24], rax
+    mov     qword [rax], 0x43434343
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm64
+unsafe_calloc_uaf_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, #1
+    mov     x0, #32
+    bl      calloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    bl      free
+    ldr     x4, [x29, #-8]
+    cbz     x4, .skip
+    ldr     x0, [x4]
+    blr     x0
+.skip:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_x64
+unsafe_calloc_uaf_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    32
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    test    rax, rax
+    jz      .error
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(64);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    48
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    24
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    48
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_triple
+
+printf_triple:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, x0
+    bl      printf
+    mov     x0, x1
+    bl      printf
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct message {
+    char author[16];
+    char content[32];
+    int id;
+};
+
+void add_message(char *author, char *content) {
+    struct message *msg = malloc(sizeof(struct message));
+    strcpy(msg->author, author);
+    strcpy(msg->content, content);
+    msg->id = rand();
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        add_message(argv[1], argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm32
+unsafe_calloc_uaf_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #48
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    ldr     r4, [r7, #-4]
+    cmp     r4, #0
+    beq     .skip
+    ldr     r0, [r4]
+    blx     r0
+.skip:
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #24
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global partial_init
+
+partial_init:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    mov     dword [rbp-32], 0x41414141
+    mov     dword [rbp-28], 0x42424242
+    mov     rdi, rdi
+    lea     rsi, [rbp-32]
+    push    32
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    64
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global sprintf
+
+sprintf:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x1, x0
+    add     x0, x29, #-16
+    bl      sprintf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm64
+unsafe_malloc_arm64:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #32
+    bl      malloc
+    cbz     x0, .error
+    str     x0, [x29, #-8]
+    ldr     x0, [x29, #-8]
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global two_buffers
+
+two_buffers:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x1, x0
+    add     x0, x29, #-16
+    bl      strcpy
+    add     x0, x29, #-32
+    bl      strlen
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[64];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(48, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 48, "%s", "Hello");
+    free(buffer);
+    if (buffer) {
+        printf("%s", buffer);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(8, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 8, "%s", "Hello");
+    free(buffer);
+    if (buffer) {
+        printf("%s", buffer);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    24
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[64];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #24
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-12]
+    ldr     r0, [r11, #-12]
+    bl      free
+    add     sp, sp, #8
+    ldr     r1, [r11, #-8]
+    mov     r0, r0
+    bl      strcpy
+    add     sp, sp, #16
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-24]
+    mov     r3, #0x43434343
+    str     r3, [r0]
+.error:
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    24
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rsi
+    mov     rdi, [rbp-8]
+    mov     rsi, rdi
+    push    rcx
+    push    rsi
+    push    rdi
+    call    memcpy
+    add     rsp, 24
+    mov     rax, [rbp-16]
+    mov     rax, [rax+16]
+    test    rax, rax
+    jz      .skip
+    call    rax
+.skip:
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_arm32
+unsafe_double_free_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #256
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    ldr     r0, [r7, #-4]
+    bl      free
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <string.h>
+
+void append_string(char *base, char *extra) {
+    char buffer[64];
+    strcpy(buffer, base);
+    strcat(buffer, extra);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        append_string(argv[1], argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdarg.h>
+
+void custom_log(char *fmt, ...) {
+    char buffer[512];
+    va_list args;
+    va_start(args, fmt);
+    vsprintf(buffer, fmt, args);
+    va_end(args);
+    printf(buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        custom_log(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_chain
+
+heap_chain:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-16]
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-24]
+    ldr     x1, [x29, #-8]
+    mov     x0, x0
+    bl      strcpy
+    ldr     x0, [x29, #-16]
+    bl      free
+    ldr     x0, [x29, #-24]
+    bl      free
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #128
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    64
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #24
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #128
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <syslog.h>
+
+void write_log(char *user_input) {
+    char prefix[] = "User message: ";
+    char buffer[128];
+    strcpy(buffer, prefix);
+    strcat(buffer, user_input);
+    syslog(LOG_INFO, buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        write_log(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-16]
+    ldr     x0, [x29, #-8]
+    mov     x1, x1
+    mov     x2, x2
+    bl      memcpy
+    ldr     x0, [x29, #-16]
+    ldr     x0, [x0, #16]
+    cmp     x0, #0
+    beq     .skip
+    blr     x0
+.skip:
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-16]
+    ldr     x0, [x29, #-8]
+    mov     x1, x1
+    mov     x2, x2
+    bl      memcpy
+    ldr     x0, [x29, #-16]
+    ldr     x0, [x0, #16]
+    cmp     x0, #0
+    beq     .skip
+    blr     x0
+.skip:
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    bl      printf
+    mov     r1, r0
+    ldr     r0, format_num_addr
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+format_num_addr:
+    .word   format_num
+
+section .data
+format_num:
+    .asciz "%d"
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_chain
+
+heap_chain:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 12
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-12], eax
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+    mov     eax, [ebp-8]
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-12]
+    push    eax
+    call    free
+    add     esp, 4
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+
+struct callback {
+    void (*func)(void *);
+    void *arg;
+    struct callback *next;
+};
+
+static struct callback *callbacks = NULL;
+
+void register_callback(void (*func)(void *), void *arg) {
+    struct callback *cb = malloc(sizeof(struct callback));
+    cb->func = func;
+    cb->arg = arg;
+    cb->next = callbacks;
+    callbacks = cb;
+}
+
+void unregister_callback(void (*func)(void *)) {
+    struct callback *prev = NULL;
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func == func) {
+            if (prev) prev->next = curr->next;
+            else callbacks = curr->next;
+            free(curr);
+            return;
+        }
+        prev = curr;
+        curr = curr->next;
+    }
+}
+
+void execute_callbacks(void) {
+    struct callback *curr = callbacks;
+    while (curr) {
+        if (curr->func) curr->func(curr->arg);
+        curr = curr->next;
+    }
+}
+
+void sample_handler(void *data) {
+    int *x = (int*)data;
+    *x = *x + 1;
+}
+
+int main(void) {
+    int counter = 0;
+    register_callback(sample_handler, &counter);
+    unregister_callback(sample_handler);
+    execute_callbacks();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    24
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    bl      printf
+    mov     r1, r0
+    ldr     r0, format_num_addr
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+format_num_addr:
+    .word   format_num
+
+section .data
+format_num:
+    .asciz "%d"
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdio>
+
+void read_input(void) {
+    char buffer[32];
+    gets(buffer);
+}
+
+int main(void) {
+    read_input();
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(48);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    8
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(64, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 64, "%s", "Hello");
+    free(buffer);
+    if (buffer) {
+        printf("%s", buffer);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    64
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_vtable
+
+heap_vtable:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #32
+    bl      malloc
+    cmp     x0, #0
+    beq     .error
+    str     x0, [x29, #-8]
+    mov     x3, #0x41414141
+    str     x3, [x0]
+    mov     x0, #32
+    bl      malloc
+    str     x0, [x29, #-16]
+    mov     x3, #0x42424242
+    str     x3, [x0]
+    ldr     x1, [x29, #-8]
+    mov     x0, x0
+    bl      strcpy
+    ldr     x0, [x29, #-16]
+    ldr     x0, [x0]
+    blr     x0
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    48
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdio>
+
+void save_to_file(char *user_input, FILE *fp) {
+    char buffer[200];
+    sprintf(buffer, "Data: ");
+    strcat(buffer, user_input);
+    fprintf(fp, buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        save_to_file(argv[1], stdout);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    64
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdio>
+
+void parse_data(char *user_input) {
+    char buffer[24];
+    sscanf(user_input, "%s", buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        parse_data(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+
+void save_to_file(char *user_input, FILE *fp) {
+    char buffer[200];
+    sprintf(buffer, "Data: ");
+    strcat(buffer, user_input);
+    fprintf(fp, buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        save_to_file(argv[1], stdout);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    8
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_vtable
+
+heap_vtable:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    32
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     qword [rax], 0x41414141
+    push    32
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     qword [rax], 0x42424242
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    mov     rax, [rbp-16]
+    mov     rax, [rax]
+    call    rax
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_arm32
+unsafe_calloc_uaf_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r1, #1
+    mov     r0, #32
+    bl      calloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    bl      free
+    ldr     r4, [r7, #-4]
+    cmp     r4, #0
+    beq     .skip
+    ldr     r0, [r4]
+    blx     r0
+.skip:
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdarg.h>
+
+void custom_log(char *fmt, ...) {
+    char buffer[512];
+    va_list args;
+    va_start(args, fmt);
+    vsprintf(buffer, fmt, args);
+    va_end(args);
+    printf(buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        custom_log(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[48];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct session {
+    char name[32];
+    void (*cleanup)(struct session *);
+};
+
+void default_cleanup(struct session *s) {
+    free(s);
+}
+
+struct session* create_session(char *name) {
+    struct session *s = malloc(sizeof(struct session));
+    strcpy(s->name, name);
+    s->cleanup = default_cleanup;
+    return s;
+}
+
+void close_session(struct session *s) {
+    if (s && s->cleanup) {
+        s->cleanup(s);
+    }
+}
+
+void process_request(struct session *s, char *data) {
+    char buffer[64];
+    strcpy(buffer, data);
+    if (strcmp(buffer, "close") == 0) {
+        close_session(s);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct session *s = create_session(argv[1]);
+        process_request(s, argv[2]);
+        close_session(s);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstring>
+#include <cstdlib>
+
+void copy_data(char *src, int size) {
+    char dest[32];
+    memcpy(dest, src, size);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        copy_data(argv[1], atoi(argv[2]));
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(48);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    8
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(16, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 16, "%s", "Hello");
+    free(buffer);
+    if (buffer) {
+        printf("%s", buffer);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_calloc_uaf_x64
+unsafe_calloc_uaf_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    1
+    push    128
+    call    calloc
+    add     rsp, 16
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    test    rax, rax
+    jz      .error
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x86
+unsafe_double_free_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    8
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-4]
+    push    eax
+    call    free
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+
+void parse_data(char *user_input) {
+    char buffer[24];
+    sscanf(user_input, "%s", buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        parse_data(argv[1]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global sprintf
+
+sprintf:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-16]
+    push    eax
+    push    edi
+    call    sprintf
+    add     esp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 24
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    push    qword [rbp-16]
+    call    free
+    add     rsp, 8
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-24], rax
+    mov     qword [rax], 0x43434343
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .data
+vtable:
+    .word function_a
+    .word function_b
+
+section .text
+global uaf
+
+uaf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, #20
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    ldr     r4, [r11, #-8]
+    ldr     r0, =vtable
+    str     r0, [r4]
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    ldr     r0, [r11, #-8]
+    bl      free
+    add     sp, sp, #8
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    24
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x64
+unsafe_malloc_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    16
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    printf
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = calloc(128, 1);
+    if (!buffer) return 1;
+    snprintf(buffer, 128, "%s", "Hello");
+    free(buffer);
+    if (buffer) {
+        printf("%s", buffer);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(16);
+    if (!buffer) return 1;
+    free(buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(24);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    256
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global gets
+
+gets:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rax, [rbp-32]
+    push    rax
+    call    gets
+    add     rsp, 8
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(8);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #32
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf_d
+
+printf_d:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    mov     [ebp-16], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    mov     eax, [ebp-16]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_x86
+unsafe_malloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global printf
+
+printf:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, x0
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(256);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_double_free_x64
+unsafe_double_free_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    push    32
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    mov     rdi, rax
+    call    free
+    mov     rax, [rbp-8]
+    mov     rdi, rax
+    call    free
+    leave
+    ret
+.error:
+    leave
+    ret

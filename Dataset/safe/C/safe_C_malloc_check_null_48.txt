@@ -1,0 +1,14 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(48);
+    if (!buffer) return 1;
+    strncpy(buffer, "Hello", 48 - 1);
+    buffer[48 - 1] = '\0';
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}

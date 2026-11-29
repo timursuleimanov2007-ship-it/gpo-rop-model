@@ -1,0 +1,36 @@
+section .text
+global heap_chain
+
+heap_chain:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 24
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-24], rax
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    mov     rax, [rbp-16]
+    push    rax
+    call    free
+    add     rsp, 8
+    mov     rax, [rbp-24]
+    push    rax
+    call    free
+    add     rsp, 8
+.error:
+    leave
+    ret

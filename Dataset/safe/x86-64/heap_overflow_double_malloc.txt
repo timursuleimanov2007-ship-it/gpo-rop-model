@@ -1,0 +1,27 @@
+section .text
+global heap_d_malloc
+
+heap_d_malloc:
+    push    rbp
+    mov     rbp, rsp
+    push    16
+    call    malloc
+    add     rsp, 8
+    test    rax, rax
+    jz      .error
+    mov     [rbp-8], rax
+    push    16
+    call    malloc
+    add     rsp, 8
+    mov     [rbp-16], rax
+    mov     rcx, rdi
+    mov     rdi, [rbp-8]
+    push    rcx
+    push    15
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rdi+15], 0
+.error:
+    leave
+    ret

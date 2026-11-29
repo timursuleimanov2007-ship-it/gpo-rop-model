@@ -1,0 +1,14 @@
+section .text
+global uninitialized
+
+uninitialized:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, x0
+    add     x1, x29, #-32
+    mov     x2, #32
+    bl      memcpy
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

@@ -1,0 +1,216 @@
+section .data
+vtable:
+    .word function_a
+    .word function_b
+
+section .text
+global uaf
+
+uaf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, #20
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    ldr     r4, [r11, #-8]
+    ldr     r0, =vtable
+    str     r0, [r4]
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    ldr     r0, [r11, #-8]
+    bl      free
+    add     sp, sp, #8
+    ldr     r4, [r11, #-8]
+    ldr     r0, [r4]
+    ldr     r0, [r0]
+    blx     r0
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[48];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    16
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct packet {
+    unsigned int length;
+    char *data;
+    struct packet *next;
+};
+
+void parse_packet_stream(struct packet *head) {
+    struct packet *current = head;
+    while (current) {
+        if (current->length > 0 && current->data) {
+            char temp[32];
+            memcpy(temp, current->data, current->length < 32 ? current->length : 32);
+            temp[31] = '\0';
+        }
+        if (strcmp(temp, "FREE") == 0) {
+            free(current->data);
+            current->data = nullptr;
+        }
+        current = current->next;
+    }
+}
+
+void process_packet(struct packet *pkt, char *new_data) {
+    if (pkt->data) {
+        strcpy(pkt->data, new_data);
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct packet pkt1 = {16, static_cast<char*>(malloc(16)), nullptr};
+        struct packet pkt2 = {16, static_cast<char*>(malloc(16)), nullptr};
+        pkt1.next = &pkt2;
+        strcpy(pkt1.data, argv[1]);
+        parse_packet_stream(&pkt1);
+        process_packet(&pkt2, argv[2]);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    char* buffer = malloc(16);
+    if (!buffer) return 1;
+    printf("%s", buffer);
+    free(buffer);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_malloc_arm32
+unsafe_malloc_arm32:
+    push    {r7, lr}
+    mov     r7, sp
+    sub     sp, sp, #8
+    mov     r0, #48
+    bl      malloc
+    cmp     r0, #0
+    beq     .error
+    str     r0, [r7, #-4]
+    ldr     r0, [r7, #-4]
+    bl      printf
+    mov     sp, r7
+    pop     {r7, pc}
+.error:
+    mov     sp, r7
+    pop     {r7, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "HelloWorldLong";
+    char dst[24];
+    strncpy(dst, src, sizeof(dst));
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x86
+unsafe_strncpy_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    64
+    push    eax
+    push    eax
+    call    strncpy
+    add     esp, 12
+    lea     eax, [ebp-32]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global unsafe_strncpy_x64
+unsafe_strncpy_x64:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rdi, [rbp-32]
+    mov     rsi, rdi
+    push    8
+    push    rsi
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    lea     rdi, [rbp-32]
+    call    printf
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global small_buffer
+
+small_buffer:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 4
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-4]
+    push    eax
+    push    edi
+    call    strcpy
+    add     esp, 8
+    leave
+    ret

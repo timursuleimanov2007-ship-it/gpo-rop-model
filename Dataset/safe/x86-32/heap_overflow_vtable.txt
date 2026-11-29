@@ -1,0 +1,36 @@
+section .text
+global heap_vtable
+
+heap_vtable:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 8
+    push    32
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    mov     dword [eax], 0x41414141
+    push    32
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    mov     dword [eax], 0x42424242
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    31
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [edi+31], 0
+    mov     eax, [ebp-8]
+    mov     eax, [eax]
+    test    eax, eax
+    jz      .skip
+    call    eax
+.skip:
+.error:
+    leave
+    ret

@@ -1,0 +1,25 @@
+section .text
+global printf_copy
+
+printf_copy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 64
+    mov     rax, rdi
+    lea     rdi, [rbp-64]
+    push    rax
+    push    63
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    lea     rax, [rbp-64]
+    push    rax
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+safe_format db "%s", 0

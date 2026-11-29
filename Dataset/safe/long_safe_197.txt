@@ -1,0 +1,415 @@
+section .text
+global printf_mixed
+
+printf_mixed:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r1, r0
+    ldr     r0, safe_format_addr
+    bl      printf
+    mov     r1, r0
+    ldr     r0, format_num_addr
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+safe_format_addr:
+    .word   safe_format
+format_num_addr:
+    .word   format_num
+
+section .data
+safe_format:
+    .asciz "%s"
+format_num:
+    .asciz "%d"
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(16);
+    if (!buffer) return 1;
+    memset(buffer, 0, 16);
+    snprintf(buffer, 16, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_memcpy
+
+heap_memcpy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-8]
+    mov     x0, #24
+    bl      malloc
+    str     x0, [x29, #-16]
+    ldr     x0, [x29, #-8]
+    cmp     x2, #24
+    csel    x2, x2, x2, le
+    mov     x2, #24
+    bl      memcpy
+    ldr     x0, [x29, #-16]
+    ldr     x0, [x0, #16]
+    cmp     x0, #0
+    beq     .skip
+    blr     x0
+.skip:
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global strcpy
+
+strcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    15
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <cstdlib>
+#include <cstring>
+
+struct message {
+    char text[64];
+    int type;
+};
+
+struct connection {
+    struct message *msg;
+    int socket_fd;
+};
+
+void handle_message(struct connection *conn, char *content) {
+    if (!conn) return;
+    if (conn->msg) {
+        free(conn->msg);
+        conn->msg = nullptr;
+    }
+    conn->msg = static_cast<struct message*>(malloc(sizeof(struct message)));
+    if (!conn->msg) return;
+    strncpy(conn->msg->text, content, sizeof(conn->msg->text) - 1);
+    conn->msg->text[sizeof(conn->msg->text) - 1] = '\0';
+    conn->msg->type = 1;
+}
+
+void close_connection(struct connection *conn) {
+    if (!conn) return;
+    if (conn->msg) {
+        free(conn->msg);
+        conn->msg = nullptr;
+    }
+    free(conn);
+}
+
+struct connection* create_connection(int fd) {
+    struct connection *conn = static_cast<struct connection*>(malloc(sizeof(struct connection)));
+    if (!conn) return nullptr;
+    conn->msg = nullptr;
+    conn->socket_fd = fd;
+    return conn;
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct connection *conn = create_connection(1);
+        if (!conn) return 1;
+        handle_message(conn, argv[1]);
+        close_connection(conn);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global strcpy
+
+strcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    15
+    push    rdi
+    call    strncpy
+    add     rsp, 24
+    mov     byte [rbp-1], 0
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_malloc_memset_x86
+safe_malloc_memset_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    256
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    256
+    push    0
+    push    eax
+    call    memset
+    add     esp, 12
+    mov     eax, [ebp-4]
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdlib.h>
+#include <string.h>
+
+struct packet {
+    unsigned int length;
+    char *data;
+    struct packet *next;
+};
+
+void parse_packet_stream(struct packet *head) {
+    struct packet *current = head;
+    while (current) {
+        if (current->length > 0 && current->data) {
+            char temp[32];
+            size_t copy_len = current->length < sizeof(temp) - 1 ? current->length : sizeof(temp) - 1;
+            memcpy(temp, current->data, copy_len);
+            temp[copy_len] = '\0';
+            if (strcmp(temp, "FREE") == 0) {
+                free(current->data);
+                current->data = NULL;
+                current->length = 0;
+            }
+        }
+        current = current->next;
+    }
+}
+
+void process_packet(struct packet *pkt, char *new_data) {
+    if (pkt && pkt->data && new_data) {
+        size_t len = strlen(new_data);
+        if (len < pkt->length) {
+            strcpy(pkt->data, new_data);
+        } else if (pkt->length > 0) {
+            strncpy(pkt->data, new_data, pkt->length - 1);
+            pkt->data[pkt->length - 1] = '\0';
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct packet pkt1 = {16, (char*)malloc(16), NULL};
+        struct packet pkt2 = {16, (char*)malloc(16), NULL};
+        if (!pkt1.data || !pkt2.data) return 1;
+        pkt1.next = &pkt2;
+        strncpy(pkt1.data, argv[1], pkt1.length - 1);
+        pkt1.data[pkt1.length - 1] = '\0';
+        parse_packet_stream(&pkt1);
+        process_packet(&pkt2, argv[2]);
+        free(pkt1.data);
+        free(pkt2.data);
+    }
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    mov     r3, #0
+    mov     r2, #32
+    mov     r1, r3
+    sub     r0, r11, #32
+    bl      memset
+    mov     r0, r0
+    sub     r1, r11, #32
+    mov     r2, #32
+    bl      memcpy
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <string.h>
+
+int main() {
+    char src[] = "Hello";
+    char dst[48];
+    strncpy(dst, src, sizeof(dst) - 1);
+    dst[sizeof(dst) - 1] = '\0';
+    printf("%s", dst);
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global small_buffer
+
+small_buffer:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #4
+    mov     x2, #3
+    mov     x1, x0
+    add     x0, x29, #-4
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x29, #-1]
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global safe_calloc_x86
+safe_calloc_x86:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    push    1
+    push    24
+    call    calloc
+    add     esp, 8
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    eax
+    call    free
+    add     esp, 4
+    mov     dword [ebp-4], 0
+    leave
+    ret
+.error:
+    leave
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global heap_copy
+
+heap_copy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, #16
+    bl      malloc
+    cmp     x0, #0
+    beq     .error
+    str     x0, [x29, #-8]
+    mov     x0, #16
+    bl      malloc
+    str     x0, [x29, #-16]
+    ldr     x1, [x29, #-8]
+    mov     x0, x0
+    mov     x2, #15
+    bl      strncpy
+    mov     x3, #0
+    strb    w3, [x0, x2]
+.error:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret
+
+; --- CHUNK SEPARATOR ---
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main() {
+    char* buffer = malloc(128);
+    if (!buffer) return 1;
+    memset(buffer, 0, 128);
+    snprintf(buffer, 128, "%s", "Hello");
+    printf("%s", buffer);
+    free(buffer);
+    buffer = NULL;
+    return 0;
+}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global uninitialized
+
+uninitialized:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    mov     r3, #0
+    mov     r2, #32
+    mov     r1, r3
+    sub     r0, r11, #32
+    bl      memset
+    mov     r0, r0
+    sub     r1, r11, #32
+    mov     r2, #32
+    bl      memcpy
+    sub     sp, r11, #4
+    pop     {r11, pc}
+
+; --- CHUNK SEPARATOR ---
+
+section .text
+global gets
+
+gets:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    add     x0, x29, #-32
+    mov     x1, #31
+    adrp    x2, stdin
+    ldr     x2, [x2, :lo12:stdin]
+    bl      fgets
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

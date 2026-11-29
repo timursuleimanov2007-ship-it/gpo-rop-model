@@ -1,0 +1,19 @@
+section .text
+global printf_copy
+
+printf_copy:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 64
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-64]
+    push    eax
+    push    edi
+    call    strcpy
+    add     esp, 8
+    lea     eax, [ebp-64]
+    push    eax
+    call    printf
+    add     esp, 4
+    leave
+    ret

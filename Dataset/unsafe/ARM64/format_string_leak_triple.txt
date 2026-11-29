@@ -1,0 +1,16 @@
+section .text
+global printf_triple
+
+printf_triple:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x0, x0
+    bl      printf
+    mov     x0, x1
+    bl      printf
+    mov     x0, x2
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

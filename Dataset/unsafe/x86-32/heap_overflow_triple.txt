@@ -1,0 +1,36 @@
+section .text
+global heap_chain
+
+heap_chain:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 12
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-12], eax
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+    mov     eax, [ebp-8]
+    push    eax
+    call    free
+    add     esp, 4
+    mov     eax, [ebp-12]
+    push    eax
+    call    free
+    add     esp, 4
+.error:
+    leave
+    ret

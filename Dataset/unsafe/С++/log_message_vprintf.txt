@@ -1,0 +1,18 @@
+#include <cstdio>
+#include <cstdarg>
+
+void custom_log(char *fmt, ...) {
+    char buffer[512];
+    va_list args;
+    va_start(args, fmt);
+    vsprintf(buffer, fmt, args);
+    va_end(args);
+    printf(buffer);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 1) {
+        custom_log(argv[1]);
+    }
+    return 0;
+}

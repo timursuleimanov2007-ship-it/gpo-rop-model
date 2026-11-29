@@ -1,0 +1,23 @@
+section .text
+global printf_d
+
+printf_d:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    mov     eax, [ebp+8]
+    mov     [ebp-16], eax
+    push    eax
+    push    safe_format
+    call    printf
+    add     esp, 8
+    mov     eax, [ebp-16]
+    push    eax
+    push    safe_format
+    call    printf
+    add     esp, 8
+    leave
+    ret
+
+section .data
+safe_format db "%s", 0

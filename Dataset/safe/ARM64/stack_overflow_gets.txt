@@ -1,0 +1,15 @@
+section .text
+global gets
+
+gets:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    add     x0, x29, #-32
+    mov     x1, #31
+    adrp    x2, stdin
+    ldr     x2, [x2, :lo12:stdin]
+    bl      fgets
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

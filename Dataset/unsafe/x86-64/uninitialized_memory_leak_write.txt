@@ -1,0 +1,15 @@
+section .text
+global uninitialized_write
+
+uninitialized_write:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 64
+    lea     rax, [rbp-64]
+    push    64
+    push    rax
+    push    1
+    call    write
+    add     rsp, 24
+    leave
+    ret

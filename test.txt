@@ -1,0 +1,87 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void clear_stdin() {
+    int c = 0;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void clear_buffer(char *buffer[], size_t how_much) {
+    for (size_t i = 0; i < how_much; ++i) {
+        *buffer[i] = '\0';
+    }
+}
+
+typedef struct {
+    char username[17];
+    char password[17];
+    char text[513];
+} user;
+
+user user1 = {"user1", "password", "Иногда мне кажется, что пользователь user2 следит за мной..."};
+user user2 = {"user2", "user2", "Мне интересно следить за пользователем user1."};
+
+стека через gets()
+void vulnerable_read(char *dst, size_t max) {
+    printf("Введите текст: ");
+    gets(dst);
+}
+
+void login(void) {
+    char username[17];
+    char password[17];
+
+    printf("Username: ");
+    gets(username);
+    printf("Password: ");
+    gets(password);
+
+    if (strcmp(username, user1.username) == 0 &&
+        strcmp(password, user1.password) == 0) {
+        puts(user1.text);
+    } else if (strcmp(username, user2.username) == 0 &&
+               strcmp(password, user2.password) == 0) {
+        puts(user2.text);
+    } else {
+        puts("Неверный логин или пароль.");
+    }
+}
+
+void gui(void) {
+    char *buffer_input = calloc(513, sizeof(char));
+    if (!buffer_input) return;
+
+    while (1) {
+        printf("\n1. Login\n2. Read text\n3. Exit\n> ");
+        int choice = 0;
+        if (scanf("%d", &choice) != 1) {
+            clear_stdin();
+            continue;
+        }
+        clear_stdin();
+
+        switch (choice) {
+            case 1:
+                login();
+                break;
+            case 2:
+                vulnerable_read(buffer_input, 513);
+                printf("Вы ввели: ");
+                printf(buffer_input);
+                printf("\n");
+                break;
+            case 3:
+                free(buffer_input);
+                return;
+            default:
+                puts("Неизвестный пункт.");
+        }
+    }
+}
+
+int main(int argc, char *argv[]) {
+    (void)argc; (void)argv;
+    gui();
+    return 0;
+}

@@ -1,0 +1,11 @@
+section .text
+global printf
+
+printf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r0, r0
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}

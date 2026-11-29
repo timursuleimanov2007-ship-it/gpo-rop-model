@@ -1,0 +1,26 @@
+#include <cstdlib>
+#include <cstring>
+
+struct message {
+    char author[16];
+    char content[32];
+    int id;
+};
+
+void add_message(char *author, char *content) {
+    struct message *msg = static_cast<struct message*>(malloc(sizeof(struct message)));
+    if (!msg) return;
+    strncpy(msg->author, author, sizeof(msg->author) - 1);
+    msg->author[sizeof(msg->author) - 1] = '\0';
+    strncpy(msg->content, content, sizeof(msg->content) - 1);
+    msg->content[sizeof(msg->content) - 1] = '\0';
+    msg->id = rand();
+    free(msg);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        add_message(argv[1], argv[2]);
+    }
+    return 0;
+}

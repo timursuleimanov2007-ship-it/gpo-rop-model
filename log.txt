@@ -1,0 +1,87 @@
+PS X:\GPO\AI> python "0 prepare.py"
+Собрано файлов: 1014
+label
+1    527
+0    487
+Name: count, dtype: int64
+PS X:\GPO\AI> python "1 comparison.py"
+
+Модель: RandomForest (5-fold CV)
+Accuracy:  0.9655 ± 0.0082
+Precision: 0.9668
+Recall:    0.9678
+F1:        0.9669 ± 0.0078
+Total CV Time: 5.85s
+Сохранён plot_RandomForest_confusion.png
+
+Модель: GradientBoosting (5-fold CV)
+Accuracy:  0.9744 ± 0.0085
+Precision: 0.9658
+Recall:    0.9867
+F1:        0.9757 ± 0.0077
+Total CV Time: 13.79s
+Сохранён plot_GradientBoosting_confusion.png
+
+Модель: LogisticRegression (5-fold CV)
+Accuracy:  0.9537 ± 0.0050
+Precision: 0.9749
+Recall:    0.9355
+F1:        0.9544 ± 0.0054
+Total CV Time: 3.04s
+Сохранён plot_LogisticRegression_confusion.png
+
+Модель: LinearSVC (5-fold CV)
+Accuracy:  0.9566 ± 0.0072
+Precision: 0.9650
+Recall:    0.9526
+F1:        0.9581 ± 0.0067
+Total CV Time: 6.44s
+Сохранён plot_LinearSVC_confusion.png
+
+Модель: MultinomialNB (5-fold CV)
+Accuracy:  0.9389 ± 0.0079
+Precision: 0.9420
+Recall:    0.9412
+F1:        0.9413 ± 0.0069
+Total CV Time: 4.00s
+Сохранён plot_MultinomialNB_confusion.png
+
+Модель: KNeighbors (5-fold CV)
+Accuracy:  0.9024 ± 0.0065
+Precision: 0.9081
+Recall:    0.9050
+F1:        0.9057 ± 0.0093
+Total CV Time: 4.32s
+Сохранён plot_KNeighbors_confusion.png
+             Model  Accuracy       F1   F1_std  Train Time (s)
+  GradientBoosting  0.974365 0.975687 0.007719       13.794058
+      RandomForest  0.965498 0.966854 0.007763        5.852262
+         LinearSVC  0.956611 0.958052 0.006656        6.436944
+LogisticRegression  0.953651 0.954444 0.005389        3.043617
+     MultinomialNB  0.938867 0.941274 0.006900        3.998178
+        KNeighbors  0.902370 0.905699 0.009308        4.320168
+
+Сохранён plot_f1_comparison.png
+Сохранён plot_time_comparison.png
+PS X:\GPO\AI> python "2 train.py"
+Запуск 5-кратной стратифицированной кросс-валидации для GradientBoosting.
+Средняя точность (Accuracy): 0.9744 ± 0.0085
+Средняя точность (Precision): 0.9658
+Средняя полнота (Recall): 0.9867
+Средняя F1-мера: 0.9757 ± 0.0077
+Обучение финальной модели на всех данных.
+Модель и векторизатор сохранены в файлы model.pkl и vectorizer.pkl.
+Отчёт на отложенной выборке (20%).
+Точность (Accuracy): 0.9803
+              precision    recall  f1-score   support
+
+        safe       1.00      0.96      0.98        94
+      unsafe       0.96      1.00      0.98       109
+
+    accuracy                           0.98       203
+   macro avg       0.98      0.98      0.98       203
+weighted avg       0.98      0.98      0.98       203
+
+PS X:\GPO\AI> python "3 predict.py"
+Результат: unsafe (Уязвимость)
+PS X:\GPO\AI>

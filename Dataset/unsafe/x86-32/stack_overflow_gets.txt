@@ -1,0 +1,13 @@
+section .text
+global gets
+
+gets:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    eax
+    call    gets
+    add     esp, 4
+    leave
+    ret

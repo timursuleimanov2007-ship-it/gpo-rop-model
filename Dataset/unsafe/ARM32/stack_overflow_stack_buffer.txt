@@ -1,0 +1,12 @@
+section .text
+global sprintf
+
+sprintf:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #16
+    mov     r1, r0
+    sub     r0, r11, #16
+    bl      sprintf
+    sub     sp, r11, #4
+    pop     {r11, pc}

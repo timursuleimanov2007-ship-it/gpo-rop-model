@@ -1,0 +1,15 @@
+section .text
+global strcpy
+
+strcpy:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    rdi
+    call    strcpy
+    add     rsp, 16
+    leave
+    ret

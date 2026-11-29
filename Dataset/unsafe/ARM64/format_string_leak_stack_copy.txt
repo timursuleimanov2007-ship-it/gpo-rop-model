@@ -1,0 +1,15 @@
+section .text
+global printf_copy
+
+printf_copy:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #64
+    mov     x1, x0
+    add     x0, x29, #-64
+    bl      strcpy
+    add     x0, x29, #-64
+    bl      printf
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

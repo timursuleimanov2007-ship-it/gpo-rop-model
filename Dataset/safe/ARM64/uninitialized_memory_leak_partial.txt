@@ -1,0 +1,22 @@
+section .text
+global partial_init
+
+partial_init:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+    mov     x3, #0x41414141
+    str     x3, [x29, #-32]
+    mov     x3, #0x42424242
+    str     x3, [x29, #-28]
+    mov     x2, #24
+    mov     x1, #0
+    add     x0, x29, #-24
+    bl      memset
+    mov     x0, x0
+    add     x1, x29, #-32
+    mov     x2, #32
+    bl      memcpy
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

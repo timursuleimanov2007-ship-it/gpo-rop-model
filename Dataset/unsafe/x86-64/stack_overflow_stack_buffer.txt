@@ -1,0 +1,15 @@
+section .text
+global sprintf
+
+sprintf:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 16
+    mov     rax, rdi
+    lea     rdi, [rbp-16]
+    push    rax
+    push    rdi
+    call    sprintf
+    add     rsp, 16
+    leave
+    ret

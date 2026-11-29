@@ -1,0 +1,16 @@
+#include <string.h>
+
+void append_string(char *base, char *extra) {
+    char buffer[64];
+    strncpy(buffer, base, sizeof(buffer) - 1);
+    buffer[sizeof(buffer) - 1] = '\0';
+    size_t remaining = sizeof(buffer) - strlen(buffer) - 1;
+    strncat(buffer, extra, remaining);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        append_string(argv[1], argv[2]);
+    }
+    return 0;
+}

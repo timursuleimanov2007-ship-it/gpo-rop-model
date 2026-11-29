@@ -1,0 +1,14 @@
+section .text
+global two_buffers
+
+two_buffers:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    mov     r1, r0
+    sub     r0, r11, #16
+    bl      strcpy
+    sub     r0, r11, #32
+    bl      strlen
+    sub     sp, r11, #4
+    pop     {r11, pc}

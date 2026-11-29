@@ -1,0 +1,34 @@
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #24
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-12]
+    ldr     r0, [r11, #-12]
+    bl      free
+    add     sp, sp, #8
+    ldr     r1, [r11, #-8]
+    mov     r0, r0
+    mov     r2, #15
+    bl      strncpy
+    mov     r3, #0
+    strb    r3, [r0, r2]
+    add     sp, sp, #16
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-24]
+    mov     r3, #0x43434343
+    str     r3, [r0]
+.error:
+    sub     sp, r11, #4
+    pop     {r11, pc}

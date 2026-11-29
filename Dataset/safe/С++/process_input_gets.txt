@@ -1,0 +1,16 @@
+#include <cstdio>
+#include <cstring>
+
+void read_input(void) {
+    char buffer[32];
+    fgets(buffer, sizeof(buffer), stdin);
+    size_t len = strlen(buffer);
+    if (len > 0 && buffer[len-1] == '\n') {
+        buffer[len-1] = '\0';
+    }
+}
+
+int main(void) {
+    read_input();
+    return 0;
+}

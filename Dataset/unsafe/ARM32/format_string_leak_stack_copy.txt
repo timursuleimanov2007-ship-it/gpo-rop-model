@@ -1,0 +1,14 @@
+section .text
+global printf_copy
+
+printf_copy:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #64
+    mov     r1, r0
+    sub     r0, r11, #64
+    bl      strcpy
+    sub     r0, r11, #64
+    bl      printf
+    sub     sp, r11, #4
+    pop     {r11, pc}

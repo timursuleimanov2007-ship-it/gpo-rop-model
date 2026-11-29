@@ -1,0 +1,18 @@
+section .text
+global printf_loop
+
+printf_loop:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #16
+    mov     x3, x1
+.loop:
+    cbz     x3, .end
+    mov     x0, x0
+    bl      printf
+    sub     x3, x3, #1
+    b       .loop
+.end:
+    mov     sp, x29
+    ldp     x29, x30, [sp], #16
+    ret

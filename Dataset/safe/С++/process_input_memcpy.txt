@@ -1,0 +1,19 @@
+#include <cstring>
+#include <cstdlib>
+
+void copy_data(char *src, int size) {
+    char dest[32];
+    size_t copy_size = static_cast<size_t>(size);
+    if (copy_size > sizeof(dest) - 1) {
+        copy_size = sizeof(dest) - 1;
+    }
+    memcpy(dest, src, copy_size);
+    dest[copy_size] = '\0';
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        copy_data(argv[1], atoi(argv[2]));
+    }
+    return 0;
+}

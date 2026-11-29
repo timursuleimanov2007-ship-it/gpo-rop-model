@@ -1,0 +1,13 @@
+section .text
+global gets
+
+gets:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 32
+    lea     rax, [rbp-32]
+    push    rax
+    call    gets
+    add     rsp, 8
+    leave
+    ret

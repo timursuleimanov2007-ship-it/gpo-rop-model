@@ -1,0 +1,16 @@
+section .text
+global printf
+
+printf:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    
+    mov     eax, [ebp+8]
+    
+    push    eax
+    call    printf
+    add     esp, 4
+    
+    leave
+    ret

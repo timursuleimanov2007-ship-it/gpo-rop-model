@@ -1,0 +1,25 @@
+section .text
+global heap_d_malloc
+
+heap_d_malloc:
+    push    ebp
+    mov     ebp, esp
+    push    16
+    call    malloc
+    add     esp, 4
+    test    eax, eax
+    jz      .error
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+.error:
+    leave
+    ret

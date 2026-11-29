@@ -1,0 +1,17 @@
+section .text
+global small_buffer
+
+small_buffer:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 4
+    mov     eax, [ebp+8]
+    lea     edi, [ebp-4]
+    push    eax
+    push    3
+    push    edi
+    call    strncpy
+    add     esp, 12
+    mov     byte [ebp-1], 0
+    leave
+    ret

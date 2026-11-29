@@ -1,0 +1,54 @@
+#include <cstdlib>
+#include <cstring>
+
+struct packet {
+    unsigned int length;
+    char *data;
+    struct packet *next;
+};
+
+void parse_packet_stream(struct packet *head) {
+    struct packet *current = head;
+    while (current) {
+        if (current->length > 0 && current->data) {
+            char temp[32];
+            size_t copy_len = current->length < sizeof(temp) - 1 ? current->length : sizeof(temp) - 1;
+            memcpy(temp, current->data, copy_len);
+            temp[copy_len] = '\0';
+            if (strcmp(temp, "FREE") == 0) {
+                free(current->data);
+                current->data = nullptr;
+                current->length = 0;
+            }
+        }
+        current = current->next;
+    }
+}
+
+void process_packet(struct packet *pkt, char *new_data) {
+    if (pkt && pkt->data && new_data) {
+        size_t len = strlen(new_data);
+        if (len < pkt->length) {
+            strcpy(pkt->data, new_data);
+        } else if (pkt->length > 0) {
+            strncpy(pkt->data, new_data, pkt->length - 1);
+            pkt->data[pkt->length - 1] = '\0';
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        struct packet pkt1 = {16, static_cast<char*>(malloc(16)), nullptr};
+        struct packet pkt2 = {16, static_cast<char*>(malloc(16)), nullptr};
+        if (!pkt1.data || !pkt2.data) return 1;
+        pkt1.next = &pkt2;
+        strncpy(pkt1.data, argv[1], pkt1.length - 1);
+        pkt1.data[pkt1.length - 1] = '\0';
+        parse_packet_stream(&pkt1);
+        process_packet(&pkt2, argv[2]);
+        free(pkt1.data);
+        free(pkt2.data);
+    }
+    return 0;
+}

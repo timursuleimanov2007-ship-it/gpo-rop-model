@@ -1,0 +1,15 @@
+#include <stdio.h>
+#include <string.h>
+
+void handle_error(char *error_code, char *user_context) {
+    char msg[128];
+    snprintf(msg, sizeof(msg), "Error %s: %s", error_code, user_context);
+    fprintf(stderr, "%s", msg);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        handle_error(argv[1], argv[2]);
+    }
+    return 0;
+}

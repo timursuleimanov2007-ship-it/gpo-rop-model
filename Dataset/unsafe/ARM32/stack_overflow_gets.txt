@@ -1,0 +1,11 @@
+section .text
+global gets
+
+gets:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #32
+    sub     r0, r11, #32
+    bl      gets
+    sub     sp, r11, #4
+    pop     {r11, pc}

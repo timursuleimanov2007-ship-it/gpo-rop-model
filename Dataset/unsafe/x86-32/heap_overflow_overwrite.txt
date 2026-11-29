@@ -1,0 +1,32 @@
+section .text
+global heap_free_overwrite
+
+heap_free_overwrite:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 12
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-4], eax
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-8], eax
+    push    dword [ebp-8]
+    call    free
+    add     esp, 4
+    mov     ecx, [ebp+8]
+    mov     edi, [ebp-4]
+    push    ecx
+    push    edi
+    call    strcpy
+    add     esp, 8
+    push    16
+    call    malloc
+    add     esp, 4
+    mov     [ebp-12], eax
+    mov     dword [eax], 0x43434343
+.error:
+    leave
+    ret

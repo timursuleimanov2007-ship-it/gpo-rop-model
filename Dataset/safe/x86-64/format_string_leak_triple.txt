@@ -1,0 +1,24 @@
+section .text
+global printf_triple
+
+printf_triple:
+    push    rbp
+    mov     rbp, rsp
+    sub     rsp, 8
+    push    rdi
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    push    rsi
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    push    rdx
+    push    safe_format
+    call    printf
+    add     rsp, 16
+    leave
+    ret
+
+section .data
+safe_format db "%s", 0

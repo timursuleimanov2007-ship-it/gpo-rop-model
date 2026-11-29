@@ -1,0 +1,12 @@
+section .text
+global small_buffer
+
+small_buffer:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #4
+    mov     r1, r0
+    sub     r0, r11, #4
+    bl      strcpy
+    sub     sp, r11, #4
+    pop     {r11, pc}

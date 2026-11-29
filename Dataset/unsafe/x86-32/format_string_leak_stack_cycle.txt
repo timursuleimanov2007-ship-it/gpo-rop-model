@@ -1,0 +1,20 @@
+section .text
+global printf_loop
+
+printf_loop:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 16
+    mov     ecx, [ebp+12]
+.loop:
+    test    ecx, ecx
+    jz      .end
+    mov     eax, [ebp+8]
+    push    eax
+    call    printf
+    add     esp, 4
+    dec     ecx
+    jmp     .loop
+.end:
+    leave
+    ret

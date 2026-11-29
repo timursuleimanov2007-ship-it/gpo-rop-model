@@ -1,0 +1,32 @@
+section .text
+global heap_chain
+
+heap_chain:
+    push    {r11, lr}
+    add     r11, sp, #4
+    sub     sp, sp, #24
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-8]
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-12]
+    mov     r0, #16
+    bl      malloc
+    sub     sp, sp, #8
+    str     r0, [r11, #-24]
+    ldr     r1, [r11, #-8]
+    mov     r0, r0
+    bl      strcpy
+    add     sp, sp, #16
+    ldr     r0, [r11, #-12]
+    bl      free
+    add     sp, sp, #8
+    ldr     r0, [r11, #-24]
+    bl      free
+    add     sp, sp, #8
+.error:
+    sub     sp, r11, #4
+    pop     {r11, pc}

@@ -1,0 +1,18 @@
+section .text
+global gets
+
+gets:
+    push    ebp
+    mov     ebp, esp
+    sub     esp, 32
+    lea     eax, [ebp-32]
+    push    dword [stdin]
+    push    31
+    push    eax
+    call    fgets
+    add     esp, 12
+    leave
+    ret
+
+section .data
+stdin dd 0
