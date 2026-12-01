@@ -1,0 +1,16 @@
+#include <stdio.h>
+#include <string.h>
+
+void flush_stdin() {
+	int c;
+	while((c = getchar()) != '\n' && c != EOF);
+}
+
+int main(int argc, char* argv[]) {
+	char buffer[33] = { 0 };
+	printf("\nТы назвал меня вот так – %s?", argv[0]);
+	if (!fgets(buffer, 43, stdin)) return 1;
+	if (!strchr(buffer, '\n')) flush_stdin();
+	printf("Да я вижу…");
+	return 0;
+}

@@ -14,9 +14,9 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 
 
-
 sns.set_style("whitegrid")
 plt.rcParams['font.size'] = 12
+
 
 # 1. Загрузка данных
 df = pd.read_csv('dataset.csv')
@@ -24,18 +24,8 @@ X = df['code']
 y = df['label']
 
 
-
-
-
 # 2. Векторизатор
 vectorizer = TfidfVectorizer(ngram_range=(1, 2), max_features=5000)
-
-
-
-
-
-
-
 
 
 # 3. Список моделей
@@ -49,14 +39,8 @@ models = {
 }
 
 
-
-
-
-
-
 # 5-кратная стратифицированная кросс-валидация
 cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-
 results = []
 
 for name, model in models.items():
@@ -77,12 +61,6 @@ for name, model in models.items():
     )
     total_time = time.time() - start_time
 
-
-
-
-
-
-    
     # Усредняем метрики по 5 фолдам
     acc_mean = np.mean(scores['test_accuracy'])
     acc_std = np.std(scores['test_accuracy'])
@@ -96,15 +74,6 @@ for name, model in models.items():
     print(f"Recall:    {rec_mean:.4f}")
     print(f"F1:        {f1_mean:.4f} ± {f1_std:.4f}")
     print(f"Total CV Time: {total_time:.2f}s")
-
-
-
-
-
-
-
-
-
     
     # Сохранение в общую таблицу
     results.append({
@@ -155,14 +124,7 @@ results_df.to_csv('model_comparison_cv.csv', index=False)
 
 
 
-
-
-
-
-
 print(results_df[['Model', 'Accuracy', 'F1', 'F1_std', 'Train Time (s)']].to_string(index=False))
-
-
 
 
 # 6. Общий график F1 (с погрешностью)
@@ -178,12 +140,6 @@ plt.tight_layout()
 plt.savefig('plot_f1_comparison.png', dpi=150)
 plt.close()
 print("\nСохранён plot_f1_comparison.png")
-
-
-
-
-
-
 
 
 # 7. Общий график времени
